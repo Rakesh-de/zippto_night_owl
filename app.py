@@ -7,7 +7,11 @@ import plotly.express as px
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent
-DATA = ROOT / "data" / "processed" / "since_launch_delivered_orders.csv"
+DATA_CSV = ROOT / "data" / "processed" / "since_launch_delivered_orders.csv"
+DATA_GZIP = ROOT / "data" / "processed" / "since_launch_delivered_orders.csv.gz"
+# GitHub's browser uploader limits individual files to 25 MB. The compressed
+# CSV is the deployment-friendly copy; keep the plain CSV as a local fallback.
+DATA = DATA_CSV if DATA_CSV.exists() else DATA_GZIP
 STORES = ROOT / "data" / "processed" / "store_master.csv"
 COST_SHEET = ROOT / "data" / "raw" / "cost_sheet.json"
 
@@ -69,8 +73,10 @@ def add_dynamic_store_cost(base, store_df, cost_per_store_night):
     out["contribution_margin"] = out["net_revenue"] - out["rider_cost"] - out["packaging_cost"] - out["night_store_cost_alloc"]
     return out
 
-if not DATA.exists():
-    st.error("Processed data not found. Run `python src/pipeline.py` or the analysis notebook first.")
+missing_assets = [p.relative_to(ROOT).as_posix() for p in (DATA, STORES, COST_SHEET) if not p.exists()]
+if missing_assets:
+    st.error("Required dashboard data file(s) not found: " + ", ".join(missing_assets))
+    st.info("Upload the compressed processed CSV and the small store/cost reference files using the repository paths shown above.")
     st.stop()
 
 # The pipeline is the source of truth for cleaning; dashboard data already has one row/order.
