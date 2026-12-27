@@ -1,0 +1,5 @@
+# Minimal dependencies for the public Streamlit dashboard.
+pandas>=2.1
+numpy>=1.26
+plotly>=5.20
+streamlit>=1.33
